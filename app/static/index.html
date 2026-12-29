@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudPulse — Cloud Infrastructure Radar</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a10 10 0 1 0 10 10" />
+              <path d="M12 6a6 6 0 1 0 6 6" />
+              <circle cx="12" cy="12" r="2" fill="currentColor" />
+              <path d="M12 12 19 5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">CloudPulse</h1>
+            <p class="brand-sub">Cloud Infrastructure Radar</p>
+          </div>
+        </div>
+        <div class="sync-pill" id="syncStatusPill" title="Background sync status">
+          <span class="status-dot" id="syncDot"></span>
+          <span id="syncStatusText">Checking scheduler...</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" id="briefingBtn" title="Export filtered updates as Markdown briefing">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Briefing</span>
+        </button>
+        <button class="btn btn-secondary" id="sourcesBtn" title="Manage monitored feeds and polling interval">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>
+          <span>Sources</span>
+          <span class="pill-badge hidden" id="sourceErrorBadge">0</span>
+        </button>
+        <button class="btn btn-primary" id="syncNowBtn">
+          <svg class="spin-icon" id="syncIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span id="syncBtnText">Sync Now</span>
+        </button>
+        <button class="btn btn-icon" id="themeToggleBtn" title="Toggle dark/light theme" aria-label="Toggle theme">
+          <svg id="themeIconSun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="kpi-strip" aria-label="Summary metrics">
+      <button class="kpi-card" id="kpi24h" type="button">
+        <span class="kpi-label">New (24h)</span>
+        <span class="kpi-value" id="statNew24h">—</span>
+      </button>
+      <button class="kpi-card kpi-alert" id="kpiAlerts" type="button">
+        <span class="kpi-label">Security / Breaking (7d)</span>
+        <span class="kpi-value" id="statAlerts7d">—</span>
+      </button>
+      <button class="kpi-card" id="kpiUnread" type="button">
+        <span class="kpi-label">Unread Updates</span>
+        <span class="kpi-value" id="statUnread">—</span>
+      </button>
+      <button class="kpi-card" id="kpiBookmarked" type="button">
+        <span class="kpi-label">Bookmarked</span>
+        <span class="kpi-value" id="statBookmarked">—</span>
+      </button>
+      <button class="kpi-card" id="kpiSources" type="button">
+        <span class="kpi-label">Active Feeds</span>
+        <span class="kpi-value" id="statSources">—</span>
+      </button>
+    </section>
+
+    <!-- Main Layout -->
+    <div class="workspace">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-heading">Providers &amp; Tools</div>
+          <nav class="filter-list" id="providerFilters" aria-label="Filter by provider"></nav>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-heading">Signals</div>
+          <div class="signal-list" id="signalFilters"></div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-heading-row">
+            <span class="sidebar-heading">Watchlist Keywords</span>
+            <button class="link-btn" id="watchlistOnlyToggle" type="button">Match Any</button>
+          </div>
+          <div class="watchlist-chips" id="watchlistChips"></div>
+          <form class="watchlist-form" id="watchlistForm">
+            <input
+              type="text"
+              id="watchlistInput"
+              placeholder="Add keyword (e.g. EKS, WAF)..."
+              maxlength="60"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-sm btn-secondary">Add</button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Feed Column -->
+      <main class="feed-column">
+        <div class="toolbar">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search updates, services, CVEs, releases... (press /)"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="toolbar-controls">
+            <div class="segmented" id="timeframeGroup" role="group" aria-label="Timeframe">
+              <button type="button" data-tf="24h">24h</button>
+              <button type="button" data-tf="7d">7d</button>
+              <button type="button" data-tf="30d">30d</button>
+              <button type="button" data-tf="all" class="active">All</button>
+            </div>
+
+            <button type="button" class="toggle-chip" id="unreadToggle">Unread</button>
+            <button type="button" class="toggle-chip" id="bookmarkedToggle">Saved</button>
+
+            <select id="sortSelect" aria-label="Sort order">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+
+            <button type="button" class="btn btn-sm btn-ghost" id="markVisibleReadBtn" title="Mark visible items as read">
+              Mark read
+            </button>
+          </div>
+        </div>
+
+        <div class="active-filters hidden" id="activeFiltersBar"></div>
+
+        <div class="feed-meta-row">
+          <span id="resultsSummary">Loading updates...</span>
+        </div>
+
+        <div class="feed-list" id="feedList"></div>
+
+        <div class="feed-footer hidden" id="feedFooter">
+          <button type="button" class="btn btn-secondary" id="loadMoreBtn">Load more updates</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Sources & Schedule Modal -->
+  <div class="modal-backdrop hidden" id="sourcesModal" role="dialog" aria-modal="true" aria-labelledby="sourcesModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="sourcesModalTitle">Sources &amp; Polling Schedule</h2>
+          <p class="modal-subtitle">Monitor official cloud feeds, GitHub releases, or periodic web news search queries.</p>
+        </div>
+        <button type="button" class="btn btn-icon close-modal" data-close="sourcesModal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Schedule Settings -->
+        <div class="panel-card schedule-bar">
+          <div>
+            <strong>Automatic Refresh Interval</strong>
+            <p class="muted-sm">Background worker fetches all enabled feeds on this cadence.</p>
+          </div>
+          <div class="schedule-controls">
+            <select id="pollIntervalSelect" aria-label="Polling interval">
+              <option value="5">Every 5 minutes</option>
+              <option value="15">Every 15 minutes</option>
+              <option value="30">Every 30 minutes</option>
+              <option value="60">Every 1 hour</option>
+              <option value="120">Every 2 hours</option>
+              <option value="360">Every 6 hours</option>
+              <option value="720">Every 12 hours</option>
+              <option value="1440">Every 24 hours</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-primary" id="saveIntervalBtn">Save</button>
+          </div>
+        </div>
+
+        <!-- Add Source Form -->
+        <form class="panel-card add-source-form" id="addSourceForm">
+          <div class="form-title">Add Monitored Source</div>
+          <div class="form-grid">
+            <label>
+              <span>Type</span>
+              <select id="sourceTypeSelect">
+                <option value="rss">RSS / Atom Feed URL</option>
+                <option value="github_release">GitHub Releases (owner/repo)</option>
+                <option value="search">Periodic News Search Query</option>
+              </select>
+            </label>
+            <label>
+              <span>Category</span>
+              <select id="sourceProviderSelect">
+                <option value="custom" selected>Custom</option>
+              </select>
+            </label>
+            <label>
+              <span>Display Name</span>
+              <input type="text" id="sourceNameInput" placeholder="e.g. OpenTofu Releases" required minlength="2" maxlength="120" />
+            </label>
+            <label class="span-2">
+              <span id="sourceTargetLabel">Feed URL</span>
+              <input type="text" id="sourceTargetInput" placeholder="https://example.com/feed.xml" required maxlength="500" />
+            </label>
+            <div class="form-submit-cell">
+              <button type="submit" class="btn btn-primary" id="addSourceSubmitBtn">Add &amp; Fetch</button>
+            </div>
+          </div>
+          <div class="form-error hidden" id="addSourceError"></div>
+        </form>
+
+        <!-- Sources Table -->
+        <div class="sources-table-wrap">
+          <table class="sources-table">
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Items</th>
+                <th>Enabled</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="sourcesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Executive Briefing Modal -->
+  <div class="modal-backdrop hidden" id="briefingModal" role="dialog" aria-modal="true" aria-labelledby="briefingModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="briefingModalTitle">Executive Markdown Briefing</h2>
+          <p class="modal-subtitle">Ready to paste into Slack, Teams, Confluence, or weekly engineering updates.</p>
+        </div>
+        <button type="button" class="btn btn-icon close-modal" data-close="briefingModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="briefing-actions">
+          <button type="button" class="btn btn-primary" id="copyBriefingBtn">Copy Markdown</button>
+          <button type="button" class="btn btn-secondary" id="downloadBriefingBtn">Download .md</button>
+        </div>
+        <pre class="briefing-preview" id="briefingPreview">Generating briefing...</pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+services:
+  cloudpulse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cloudpulse
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      DATABASE_PATH: /data/cloudpulse.db
+      POLL_INTERVAL_MINUTES: ${POLL_INTERVAL_MINUTES:-30}
+      FETCH_TIMEOUT_SECONDS: ${FETCH_TIMEOUT_SECONDS:-20}
+      MAX_CONCURRENT_FETCHES: ${MAX_CONCURRENT_FETCHES:-6}
+      MAX_ITEMS_PER_SOURCE: ${MAX_ITEMS_PER_SOURCE:-50}
+      FETCH_ON_STARTUP: ${FETCH_ON_STARTUP:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - cloudpulse-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  cloudpulse-data:
